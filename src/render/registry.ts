@@ -7,6 +7,7 @@ import { pencilRenderer } from './pencil.ts'
 import { reactRenderer } from './react.ts'
 import { solidRenderer } from './solid.ts'
 import { svgRenderer } from './svg.ts'
+import { swiftRenderer } from './swift.ts'
 import { tsrxRenderer } from './tsrx.ts'
 
 export const renderers: Record<string, Renderer> = {
@@ -16,6 +17,7 @@ export const renderers: Record<string, Renderer> = {
 	pencil: pencilRenderer,
 	react: reactRenderer,
 	solid: solidRenderer,
+	swift: swiftRenderer,
 	tsrx: tsrxRenderer,
 	svg: svgRenderer,
 }

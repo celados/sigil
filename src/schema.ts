@@ -124,11 +124,12 @@ const schema = {
 	etch: c
 		.meta({
 			description:
-				'Generate icon files from the manifest: one .svg per icon, a CSS stylesheet or Flutter library (format) or component modules (jsx). Renderer semantics: sigil @skill references/outputs.md',
+				'Generate icon files from the manifest: one .svg per icon, a CSS stylesheet, Flutter or SwiftUI library (format), or component modules (jsx). Renderer semantics: sigil @skill references/outputs.md',
 			examples: [
 				"sigil etch \"{ output: 'src/components', jsx: 'octane', atlas: true }\"",
 				"sigil etch \"{ output: 'src/components/icons', jsx: 'react', modules: true }\"",
 				"sigil etch \"{ output: 'lib/src/icons.dart', format: 'dart', atlas: true }\"",
+				"sigil etch \"{ output: 'Sources/Icons/SigilIcons.swift', format: 'swift', atlas: true }\"",
 			],
 		})
 		.input(
@@ -137,9 +138,9 @@ const schema = {
 					output: v.string(),
 					format: v.optional(
 						v.pipe(
-							v.picklist(['css', 'dart']),
+							v.picklist(['css', 'dart', 'swift']),
 							v.description(
-								'css: one stylesheet for standalone HTML; dart: a Flutter library of const icons, a SigilIcon widget and Path builders',
+								'css: one stylesheet for standalone HTML; dart: a Flutter library of const icons, a SigilIcon widget and Path builders; swift: a SwiftUI library of Sendable SigilIconData constants, a SigilIcon view and Canvas/Path builders',
 							),
 						),
 					),
@@ -155,7 +156,7 @@ const schema = {
 						v.pipe(
 							v.boolean(),
 							v.description(
-								"Also emit a sidecar searchable IconAtlas preview component (any jsx target but pencil, or format 'dart')",
+								"Also emit a sidecar searchable IconAtlas preview component (any jsx target but pencil, or format 'dart'/'swift')",
 							),
 						),
 						false,
@@ -164,7 +165,7 @@ const schema = {
 						v.pipe(
 							v.boolean(),
 							v.description(
-								"One module per icon plus a barrel, for code-split apps (react/solid or format 'dart', directory output, no atlas)",
+								"One module per icon plus a shell/barrel, for code-split apps (react/solid or format 'dart'/'swift', directory output, no atlas)",
 							),
 						),
 						false,

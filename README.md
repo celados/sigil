@@ -18,6 +18,7 @@ sigil etch "{ output: 'src/icons', jsx: 'tsrx', atlas: true }"
 sigil etch "{ output: 'src/icons', jsx: 'tsrx' }"  # Ripple TSRX
 sigil etch "{ output: 'design/icons.tsx', jsx: 'pencil' }"  # pen.dev design
 sigil etch "{ output: 'lib/src/icons.dart', format: 'dart', atlas: true }"  # Flutter
+sigil etch "{ output: 'Sources/Icons/SigilIcons.swift', format: 'swift', atlas: true }"  # SwiftUI
 sigil etch "{ output: 'public/svg' }"               # one .svg per icon
 ```
 
@@ -82,6 +83,32 @@ SigilIcon(iconGithub, color: const Color(0xFF111827), semanticLabel: 'GitHub')
 
 Generated files start with `// dart format off`, so a project's formatter
 leaves them as etched.
+
+## SwiftUI (`format: 'swift'`)
+
+`format: 'swift'` emits a Swift 6 `Sendable` SwiftUI library (`SigilIcons.swift`),
+so macOS / iOS apps and SwiftPM packages share the web app's `icons.json` with
+zero Asset Catalog or Bundle setup. Etch converts every shape (including SVG
+arcs) to SwiftUI `Path` commands ahead of time and imports nothing but `SwiftUI`.
+
+```swift
+SigilIcon(.home)                                         // 16pt, ambient .foregroundStyle
+SigilIcon(.home, size: 16, strokeWidth: 1.5)             // crisp thin strokes at small sizes
+SigilIcon(.github, size: 18, accessibilityLabel: "GitHub")
+```
+
+- Each icon is a `public static let` on `SigilIconData` (`IconHome` → `.home`,
+  Swift keywords escaped with backticks).
+- `color` replaces `currentColor` and defaults to `.foreground` (following
+  `.foregroundStyle`). `strokeWidth` (viewBox units) replaces inherited root
+  stroke widths. Pass `size: nil` to let an outer `.frame(...)` size the view.
+- `paintSigilIcon(in:size:icon:color:strokeWidth:)` paints inside your own
+  `Canvas`.
+- `atlas: true` adds `SigilIcons.atlas.swift` with `sigilIconAtlasItems`,
+  `SigilIconAtlas` and an Xcode `#Preview`.
+- `modules: true` writes `_shell.swift` and one `Icon*.swift` file per icon.
+
+Generated files start with `// swiftlint:disable all`.
 
 ## CSS (`format: 'css'`)
 

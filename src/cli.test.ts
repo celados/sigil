@@ -65,11 +65,13 @@ describe('argc command surface', () => {
 		expect(result.stderr.toString()).toContain('unknown key')
 	})
 
-	test('etch offers the Flutter target as a format', () => {
+	test('etch offers the Flutter and SwiftUI targets as formats', () => {
 		const { result } = run(['@schema', 'etch'])
 
 		expect(result.exitCode).toBe(0)
-		expect(result.stdout.toString()).toContain('format?: "css" | "dart"')
+		expect(result.stdout.toString()).toContain(
+			'format?: "css" | "dart" | "swift"',
+		)
 	})
 
 	test('add rejects separator DSL as an invalid ref', () => {

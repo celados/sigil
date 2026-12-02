@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.0
+
+### Added
+
+- `format: 'swift'` etch target: a Swift 6 `Sendable` SwiftUI library
+  (`SigilIcons.swift`) that shares the web app's `icons.json` and depends only
+  on `SwiftUI` — no Asset Catalog or Bundle setup required. Icons are static
+  members on `SigilIconData` (`IconHome` → `.home`), with SVG shapes and
+  elliptical arcs compiled to SwiftUI `Path` commands at etch time. Draw with
+  `SigilIcon(.home, size:, color:, strokeWidth:, accessibilityLabel:)` or
+  `paintSigilIcon(in:size:icon:color:strokeWidth:)`. Works with `atlas: true`
+  (`SigilIconAtlas` + `#Preview`) and `modules: true` (`_shell.swift` + one
+  file per icon).
+
+### Changed
+
+- Extract the SVG → paint tree IR from `src/render/dart.ts` into
+  `src/render/paint-tree.ts`, shared by the `dart` and `swift` targets, and add
+  `arcToCubics` to `src/render/geometry.ts`.
+
 ## 0.10.0
 
 ### Added

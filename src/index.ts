@@ -516,11 +516,13 @@ await app.run({
 				fail('manifest_empty', 'manifest is empty — add icons first')
 			}
 			const componentTarget =
-				(input.jsx && input.jsx !== 'pencil') || input.format === 'dart'
+				(input.jsx && input.jsx !== 'pencil') ||
+				input.format === 'dart' ||
+				input.format === 'swift'
 			if (input.atlas && !componentTarget) {
 				fail(
 					'atlas_requires_component_renderer',
-					"atlas requires jsx react, solid, octane or tsrx, or format 'dart'",
+					"atlas requires jsx react, solid, octane or tsrx, or format 'dart' or 'swift'",
 				)
 			}
 			if (input.format && input.jsx) {
@@ -533,16 +535,16 @@ await app.run({
 				if (!renderer.renderModules) {
 					fail(
 						'modules_unsupported',
-						"modules requires jsx react or solid, or format 'dart'",
+						"modules requires jsx react or solid, or format 'dart' or 'swift'",
 					)
 				}
 				if (input.atlas) {
 					fail('modules_atlas', 'modules and atlas cannot be combined')
 				}
-				if (/\.(tsrx|[cm]?[tj]sx?|dart)$/.test(input.output)) {
+				if (/\.(tsrx|[cm]?[tj]sx?|dart|swift)$/.test(input.output)) {
 					fail(
 						'modules_output_is_directory',
-						'with modules, output is a directory (it receives index.ts, _shell and one file per icon)',
+						'with modules, output is a directory (it receives _shell and one file per icon)',
 					)
 				}
 				let files

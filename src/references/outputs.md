@@ -20,6 +20,12 @@ For several routes or lazy chunks, etch `react` or `solid` with `modules: true`.
 
 Colors follow the CSS rule: `mask` sets paint in `color` at each paint's alpha; full-color sets keep authored colors, gradients, clips, masks and transforms. `<style>` rules, filters other than one Gaussian blur and `<text>` fail the etch with the reason. `atlas: true` adds `icons.atlas.dart` (`SigilIconAtlas`, `sigilIconAtlasItems`); `modules: true` writes `_shell.dart`, one library per icon and an `index.dart` barrel. Files carry `// dart format off`; regenerate instead of editing.
 
+## swift (SwiftUI)
+
+`format: 'swift'` emits a Swift 6 `Sendable` SwiftUI library (`SigilIcons.swift`) that imports only `SwiftUI` — no Asset Catalog or resource bundle wiring needed. Each icon is a static member on `SigilIconData` (`IconHome` → `.home`, Swift keywords escaped with backticks, leading digits keep `icon` prefix); shapes are SwiftUI `Path` values with SVG arcs converted to cubic curves at etch time. Draw with `SigilIcon(.home, size: 16, color: …, strokeWidth: 1.5, accessibilityLabel: …)`: `size` defaults to `16` (pass `nil` to size with an outer `.frame`), `color` replaces `currentColor` and defaults to `.foregroundStyle` (`.foreground`), `strokeWidth` replaces inherited root stroke widths. Inside a custom `Canvas`, use `paintSigilIcon(in: &ctx, size: size, icon: .home, color: …, strokeWidth: …)`.
+
+Colors and SVG feature support match `dart` (shared paint tree IR). `atlas: true` adds `SigilIcons.atlas.swift` (`SigilIconAtlas`, `sigilIconAtlasItems`, `#Preview`); `modules: true` writes `_shell.swift` and one `Icon*.swift` file per icon. Files carry `// swiftlint:disable all`; regenerate instead of editing.
+
 ## Root presentation contract
 
 Etch hoists `fill`, `stroke`, `stroke-width`, `stroke-linecap` and `stroke-linejoin` from the body to the root `<svg>`; children only inherit, and per-element values that differ (necessary information) stay. CSS on the `<svg>` (`svg { stroke-width: 2 }`, a hover class) therefore overrides line width, and fill-based sets get only their own `fill`. Components accept `size`, `strokeWidth` (defaults to the set's value) and `class`/`className`.

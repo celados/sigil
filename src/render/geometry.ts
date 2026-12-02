@@ -347,8 +347,44 @@ function arcPoints(
 	a: Extract<Command, { k: 'A' }>,
 	steps: number,
 ): [number, number][] {
+	const center = arcCenter(x1, y1, a)
+	if (!center) return [[a.x, a.y]]
+	const { rx, ry, cos, sin, cx, cy, theta, delta } = center
+	const points: [number, number][] = []
+	for (let s = 1; s <= steps; s++) {
+		const t = theta + (delta * s) / steps
+		const ex = rx * Math.cos(t)
+		const ey = ry * Math.sin(t)
+		points.push([cos * ex - sin * ey + cx, sin * ex + cos * ey + cy])
+	}
+	return points
+}
+
+export type CubicSegment = {
+	x1: number
+	y1: number
+	x2: number
+	y2: number
+	x: number
+	y: number
+}
+
+function arcCenter(
+	x1: number,
+	y1: number,
+	a: Extract<Command, { k: 'A' }>,
+): {
+	rx: number
+	ry: number
+	cos: number
+	sin: number
+	cx: number
+	cy: number
+	theta: number
+	delta: number
+} | null {
 	let { rx, ry } = a
-	if (!rx || !ry || (x1 === a.x && y1 === a.y)) return [[a.x, a.y]]
+	if (!rx || !ry || (x1 === a.x && y1 === a.y)) return null
 	const phi = (a.rotation * Math.PI) / 180
 	const cos = Math.cos(phi)
 	const sin = Math.sin(phi)
@@ -380,14 +416,42 @@ function arcPoints(
 	)
 	if (!a.sweep && delta > 0) delta -= 2 * Math.PI
 	if (a.sweep && delta < 0) delta += 2 * Math.PI
-	const points: [number, number][] = []
-	for (let s = 1; s <= steps; s++) {
-		const t = theta + (delta * s) / steps
-		const ex = rx * Math.cos(t)
-		const ey = ry * Math.sin(t)
-		points.push([cos * ex - sin * ey + cx, sin * ex + cos * ey + cy])
+	return { rx, ry, cos, sin, cx, cy, theta, delta }
+}
+
+/**
+ * Convert an SVG elliptical arc into 1–4 cubic Bezier segments (each <= 90°),
+ * for targets whose native Path has no SVG arcToPoint primitive (SwiftUI).
+ */
+export function arcToCubics(
+	x1: number,
+	y1: number,
+	a: Extract<Command, { k: 'A' }>,
+): CubicSegment[] {
+	const center = arcCenter(x1, y1, a)
+	if (!center) return []
+	const { rx, ry, cos, sin, cx, cy, theta, delta } = center
+	const segs = Math.max(1, Math.ceil(Math.abs(delta) / (Math.PI / 2)))
+	const step = delta / segs
+	const alpha = (4 / 3) * Math.tan(step / 4)
+	const map = (ux: number, uy: number): [number, number] => [
+		cos * rx * ux - sin * ry * uy + cx,
+		sin * rx * ux + cos * ry * uy + cy,
+	]
+	const out: CubicSegment[] = []
+	for (let i = 0; i < segs; i++) {
+		const t1 = theta + i * step
+		const t2 = t1 + step
+		const c1 = Math.cos(t1)
+		const s1 = Math.sin(t1)
+		const c2 = Math.cos(t2)
+		const s2 = Math.sin(t2)
+		const [p1x, p1y] = map(c1 - alpha * s1, s1 + alpha * c1)
+		const [p2x, p2y] = map(c2 + alpha * s2, s2 - alpha * c2)
+		const [px, py] = i === segs - 1 ? [a.x, a.y] : map(c2, s2)
+		out.push({ x1: p1x, y1: p1y, x2: p2x, y2: p2y, x: px, y: py })
 	}
-	return points
+	return out
 }
 
 /** 2D affine `[a, b, c, d, e, f]`, as in SVG's `matrix(a b c d e f)`. */
