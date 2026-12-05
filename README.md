@@ -180,8 +180,8 @@ separator DSL:
 sigil add "{ refs: ['lucide/a', 'lucide/b', 'mdi/c'] }"
 ```
 
-Commands return structured YAML. Pass a non-default manifest with
-`--context "{ manifest: 'path/to/icons.json' }"`.
+Commands return structured YAML. Pass a non-default manifest via `manifest` in
+the input object, e.g. `sigil list "{ manifest: 'path/to/icons.json' }"`.
 
 ## Manifest (`icons.json`)
 

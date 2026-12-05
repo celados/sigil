@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+### Changed
+
+- Upgrade `@celados/argc` from `12.x` to `13.1.x` (`defineBase` + `.input()` + `.provide()` + `defineRouter` + `createCli`).
+- Replace the removed `--context` / `ARGC_CTX` mechanism with a shared `manifest` input field on manifest-scoped commands (`use`, `search`, `add`, `preset`, `remove`, `list`, `etch`), resolved to `ctx.manifestPath` via `.provide()`. `sources` no longer carries an unused `manifest` option.
+- Fold lower-frequency commands (`sources`, `preset`) in bare `@schema` via `visibility: 'fold'` while keeping them expandable and searchable.
+- Colocate command definitions and handlers in `src/router.ts`, remove legacy `src/schema.ts`, and add `verify(router)` + `createClient(router)` contract tests.
+
 ## 0.12.0
 
 ### Added
