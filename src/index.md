@@ -8,7 +8,7 @@ Read the section for your task, then only that slice: `sigil @schema etch`, or s
 
 - Inspect the project first and match its stack, existing `icons.json`, renderer and output instead of adding a parallel convention.
 - Icon refs are explicit `set/name` strings in arrays; there is no `+`, `,` or `:` DSL.
-- The manifest path defaults to `./icons.json`; override with `--context "{ manifest: 'path/to/icons.json' }"`.
+- The manifest path defaults to `./icons.json`; override per command with `manifest: 'path/to/icons.json'` inside the input object.
 - Output is lossless YAML on stdout (parse with `Bun.YAML.parse`); progress and diagnostics go to stderr.
 
 ## Choosing libraries and names — `'{sources,use,search}'`

@@ -1,7 +1,10 @@
+import { createClient, verify } from '@celados/argc'
 import { afterEach, describe, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
+import { router } from './router.ts'
 
 const tempDirs: string[] = []
 
@@ -30,12 +33,57 @@ function run(args: string[]) {
 }
 
 describe('argc command surface', () => {
-	test('schema exposes structured add input', () => {
+	test('router schema, positionals, and examples pass verify()', async () => {
+		const result = await verify(router, { name: 'sigil' })
+
+		expect(result.commands).toBe(8)
+	})
+
+	test('schema exposes structured add input with shared manifest field', () => {
 		const { result } = run(['@schema', 'add'])
+		const stdout = result.stdout.toString()
 
 		expect(result.exitCode).toBe(0)
-		expect(result.stdout.toString()).toContain('refs: string[]')
-		expect(result.stdout.toString()).toContain('as?: string')
+		expect(stdout).toContain('manifest?: string = "icons.json"')
+		expect(stdout).toContain('refs: string[]')
+		expect(stdout).toContain('as?: string')
+	})
+
+	test('bare @schema folds low-frequency commands while keeping them expandable', () => {
+		const { result: bare } = run(['@schema'])
+		const bareOut = bare.stdout.toString()
+
+		expect(bare.exitCode).toBe(0)
+		expect(bareOut).toContain('### + 2 — folded commands')
+		expect(bareOut).toContain('sources —')
+		expect(bareOut).toContain('preset —')
+
+		const { result: sources } = run(['@schema', 'sources'])
+		expect(sources.exitCode).toBe(0)
+		expect(sources.stdout.toString()).toContain('### sources')
+		expect(sources.stdout.toString()).not.toContain('manifest?:')
+	})
+
+	test('shared manifest input resolves custom manifest path via provide()', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'sigil-client-'))
+		tempDirs.push(dir)
+		const manifestPath = join(dir, 'custom-icons.json')
+		writeFileSync(
+			manifestPath,
+			JSON.stringify({ lucide: { icons: ['house'] } }),
+		)
+
+		const client = createClient(router)
+		const listed = await client.list({ manifest: manifestPath })
+
+		expect(listed.libraries).toEqual([{ set: 'lucide', cssMode: 'mask' }])
+		expect(listed.icons).toEqual([
+			{
+				id: 'lucide/house',
+				resolved: 'lucide/house',
+				component: 'IconHouse',
+			},
+		])
 	})
 
 	test('sources returns structured YAML on stdout', () => {

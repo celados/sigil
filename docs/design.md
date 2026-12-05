@@ -349,20 +349,20 @@ untitled-ui/simple-icons)。不支持 atlas。
 
 ## CLI(argc)
 
-用 [argc](https://github.com/ethan-huo/argc) v8 schema-first 定义,白送
+用 [argc](https://github.com/ethan-huo/argc) v13 schema-first 定义,白送
 `@schema`(agent 自描述)、`@skill` 内嵌使用指南和 shell
 completions。
 
 ```
-context: { manifest?: string }   # 默认 ./icons.json;--context 或 ARGC_CTX 传入
+shared input: { manifest?: string }   # 默认 ./icons.json;通过命令输入对象传入
 
-sigil sources '{}'
-sigil use "{ sets: [...], variant?, cssMode? }"
-sigil search "{ query, set?: '*' | string, limit? }"
-sigil add "{ refs: [...], as? }"
-sigil remove "{ refs: [...] }"       # 裸 set 名删整个库
-sigil list '{}'
-sigil etch "{ output, format? | jsx?, atlas? }"
+sigil sources
+sigil use "{ sets: [...], variant?, cssMode?, manifest? }"
+sigil search "{ query, set?: '*' | string, limit?, manifest? }"
+sigil add "{ refs: [...], as?, manifest? }"
+sigil remove "{ refs: [...], manifest? }"       # 裸 set 名删整个库
+sigil list "{ manifest? }"
+sigil etch "{ output, format? | jsx?, atlas?, manifest? }"
 ```
 
 - **不设 alias 或 ref DSL**(rm/ls/-o/`a+b,c` 这类短形式):使用者是 agent,
