@@ -1,0 +1,11 @@
+{
+	"tools": [
+		{
+			"name": "sigil",
+			"method": "gh-release",
+			"repo": "celados/sigil",
+			"verify": "sigil --version",
+			"note": "sigil CLI."
+		}
+	]
+}
