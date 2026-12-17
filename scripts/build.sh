@@ -86,13 +86,13 @@ if [[ -n "$BUMP_KIND" ]]; then
   '
 
   # oxfmt 对 JSON 用紧凑无缩进风格,bump 后必须对齐,否则 fmt:check 立刻失败
-  bunx oxfmt package.json >/dev/null
+  bun x oxfmt package.json >/dev/null
 fi
 
 VERSION="$(bun -e 'import packageJson from "./package.json" with { type: "json" }; console.log(packageJson.version);')"
 
 rm -f dist/sigil dist/sigil.map
-bunx vp build
+bun x vp build
 chmod +x dist/sigil
 
 echo "Built sigil v$VERSION at dist/sigil"
