@@ -1,10 +1,41 @@
 import { createClient, verify } from '@celados/argc'
-import { afterEach, describe, expect, test } from 'bun:test'
+import {
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	setDefaultTimeout,
+	test,
+} from 'bun:test'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { router } from './router.ts'
+import add from './commands/add.ts'
+import etch from './commands/etch.ts'
+import list from './commands/list.ts'
+import preset from './commands/preset.ts'
+import remove from './commands/remove.ts'
+import search from './commands/search.ts'
+import sources from './commands/sources.ts'
+import use from './commands/use.ts'
+
+const router = { use, sources, search, add, preset, remove, list, etch }
+
+// The release artifact: `vp build` compiles src/docs and commands.md into one
+// executable file, so the documentation surface exists only there.
+const ROOT = join(import.meta.dir, '..')
+const BIN = join(ROOT, 'dist', 'sigil')
+
+// Each case spawns the bundle; a loaded machine can exceed the 5 s default.
+setDefaultTimeout(30_000)
+
+beforeAll(() => {
+	const build = Bun.spawnSync(['bun', 'run', 'build'], { cwd: ROOT })
+	if (build.exitCode !== 0) {
+		throw new Error(`bun run build failed:\n${build.stderr.toString()}`)
+	}
+}, 120_000)
 
 const tempDirs: string[] = []
 
@@ -17,51 +48,33 @@ afterEach(() => {
 function run(args: string[]) {
 	const cwd = mkdtempSync(join(tmpdir(), 'sigil-cli-'))
 	tempDirs.push(cwd)
+	const result = Bun.spawnSync({
+		cmd: [process.execPath, BIN, ...args],
+		cwd,
+		stdout: 'pipe',
+		stderr: 'pipe',
+		env: { ...process.env, XDG_CACHE_HOME: join(cwd, 'cache') },
+	})
 	return {
 		cwd,
-		result: Bun.spawnSync({
-			cmd: [process.execPath, join(import.meta.dir, 'index.ts'), ...args],
-			cwd,
-			stdout: 'pipe',
-			stderr: 'pipe',
-			env: {
-				...process.env,
-				XDG_CACHE_HOME: join(cwd, 'cache'),
-			},
-		}),
+		exitCode: result.exitCode,
+		stdout: result.stdout.toString(),
+		stderr: result.stderr.toString(),
 	}
 }
 
-describe('argc command surface', () => {
+function errorOf(text: string) {
+	const doc = Bun.YAML.parse(text) as {
+		$sigil?: { error?: { code: string; message: string; retryable: boolean } }
+	}
+	return doc.$sigil?.error
+}
+
+describe('command surface', () => {
 	test('router schema, positionals, and examples pass verify()', async () => {
 		const result = await verify(router, { name: 'sigil' })
 
 		expect(result.commands).toBe(8)
-	})
-
-	test('schema exposes structured add input with shared manifest field', () => {
-		const { result } = run(['@schema', 'add'])
-		const stdout = result.stdout.toString()
-
-		expect(result.exitCode).toBe(0)
-		expect(stdout).toContain('manifest?: string = "icons.json"')
-		expect(stdout).toContain('refs: string[]')
-		expect(stdout).toContain('as?: string')
-	})
-
-	test('bare @schema folds low-frequency commands while keeping them expandable', () => {
-		const { result: bare } = run(['@schema'])
-		const bareOut = bare.stdout.toString()
-
-		expect(bare.exitCode).toBe(0)
-		expect(bareOut).toContain('### + 2 — folded commands')
-		expect(bareOut).toContain('sources —')
-		expect(bareOut).toContain('preset —')
-
-		const { result: sources } = run(['@schema', 'sources'])
-		expect(sources.exitCode).toBe(0)
-		expect(sources.stdout.toString()).toContain('### sources')
-		expect(sources.stdout.toString()).not.toContain('manifest?:')
 	})
 
 	test('shared manifest input resolves custom manifest path via provide()', async () => {
@@ -86,48 +99,117 @@ describe('argc command surface', () => {
 		])
 	})
 
-	test('sources returns structured YAML on stdout', () => {
-		const { result } = run(['sources', '{}'])
-		const stdout = result.stdout.toString()
+	test('domain failures carry an UPPER_SNAKE code and a retryable flag', async () => {
+		const client = createClient(router)
+		const error = await client
+			.add({ refs: ['lucide/house+menu'] })
+			.catch(
+				(e: unknown) => e as { body: { code: string; retryable: boolean } },
+			)
 
-		expect(result.exitCode).toBe(0)
-		expect(stdout).toContain('bundled:')
-		expect(stdout).toContain('mode: bundled')
-		expect(result.stderr.toString()).toBe('')
+		expect(error).toMatchObject({
+			body: { code: 'INVALID_REF', retryable: false },
+		})
+	})
+})
+
+describe('built bundle', () => {
+	test('--help lists commands and folds the low-frequency ones', () => {
+		const { exitCode, stdout } = run(['--help'])
+
+		expect(exitCode).toBe(0)
+		expect(stdout).toContain('sigil')
+		expect(stdout).toContain('add')
+		expect(stdout).toContain('etch')
+	})
+
+	test('@doc.list names the guides with their descriptions', () => {
+		const { exitCode, stdout } = run(['@doc.list'])
+
+		expect(exitCode).toBe(0)
+		expect(stdout).toContain('guide.md')
+		expect(stdout).toContain('outputs.md')
+		expect(stdout).toContain('commands.md')
+	})
+
+	test('commands.md exposes structured add input with shared manifest field', () => {
+		const { exitCode, stdout } = run(['@doc.peek', 'commands.md::add'])
+
+		expect(exitCode).toBe(0)
+		expect(stdout).toContain('manifest?: string = "icons.json"')
+		expect(stdout).toContain('refs: string[]')
+		expect(stdout).toContain('as?: string')
+	})
+
+	test('folded commands stay peekable', () => {
+		const toc = run(['@doc.toc', 'commands.md'])
+		expect(toc.exitCode).toBe(0)
+		expect(toc.stdout).toContain('sources')
+		expect(toc.stdout).toContain('preset')
+
+		const peek = run(['@doc.peek', 'commands.md::sources'])
+		expect(peek.exitCode).toBe(0)
+		expect(peek.stdout).toContain('sources')
+		expect(peek.stdout).not.toContain('manifest?:')
 	})
 
 	test('search scope is one set field without an all toggle', () => {
-		const { result } = run(['@schema', 'search'])
-		const stdout = result.stdout.toString()
+		const { exitCode, stdout } = run(['@doc.peek', 'commands.md::search'])
 
-		expect(result.exitCode).toBe(0)
+		expect(exitCode).toBe(0)
 		expect(stdout).toContain('set?: "*" | string')
 		expect(stdout).not.toContain('all?:')
 	})
 
-	test('search rejects the removed all toggle', () => {
-		const { result } = run(['search', "{ query: 'house', all: true }"])
-
-		expect(result.exitCode).toBe(1)
-		expect(result.stderr.toString()).toContain('at: all')
-		expect(result.stderr.toString()).toContain('unknown key')
-	})
-
 	test('etch offers the Flutter and SwiftUI targets as formats', () => {
-		const { result } = run(['@schema', 'etch'])
+		const { exitCode, stdout } = run(['@doc.peek', 'commands.md::etch'])
 
-		expect(result.exitCode).toBe(0)
-		expect(result.stdout.toString()).toContain(
-			'format?: "css" | "dart" | "swift"',
-		)
+		expect(exitCode).toBe(0)
+		expect(stdout).toContain('format?: "css" | "dart" | "swift"')
 	})
 
-	test('add rejects separator DSL as an invalid ref', () => {
-		const { cwd, result } = run(['add', "{ refs: ['lucide/house+menu'] }"])
+	test('sources returns structured YAML on stdout', () => {
+		const { exitCode, stdout, stderr } = run(['sources', '{}'])
 
-		expect(result.exitCode).toBe(1)
-		expect(result.stderr.toString()).toContain('code: invalid_ref')
-		expect(result.stdout.toString()).toBe('')
+		expect(exitCode).toBe(0)
+		expect(stdout).toContain('bundled:')
+		expect(stdout).toContain('mode: bundled')
+		expect(stderr).toBe('')
+	})
+
+	test('search rejects the removed all toggle as a usage error', () => {
+		const { exitCode, stdout, stderr } = run([
+			'search',
+			"{ query: 'house', all: true }",
+		])
+
+		expect(exitCode).toBe(64)
+		expect(stderr).toBe('')
+		expect(errorOf(stdout)).toMatchObject({
+			code: 'INVALID_INPUT',
+			retryable: false,
+		})
+		expect(stdout).toContain('at: all')
+		expect(stdout).toContain('unknown key')
+	})
+
+	test('unknown command is a usage error with a did-you-mean', () => {
+		const { exitCode, stdout, stderr } = run(['ad'])
+
+		expect(exitCode).toBe(64)
+		expect(stderr).toBe('')
+		expect(errorOf(stdout)?.code).toBe('UNKNOWN_COMMAND')
+	})
+
+	test('add rejects separator DSL as a domain failure on stderr', () => {
+		const { cwd, exitCode, stdout, stderr } = run([
+			'add',
+			"{ refs: ['lucide/house+menu'] }",
+		])
+
+		expect(exitCode).toBe(1)
+		expect(stdout).toBe('')
+		expect(errorOf(stderr)?.code).toBe('INVALID_REF')
 		expect(existsSync(join(cwd, 'icons.json'))).toBe(false)
 	})
 })

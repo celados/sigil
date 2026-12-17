@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Migrate to `@celados/argc` 15: one `defineArgc` entry (`src/index.ts`) with every command loaded lazily from `src/commands/`, built by `argc({ entry })` into `dist/sigil`.
+- Replace `@skill` / `@schema` / `@search` with compiled `@doc` (`--help`, `@doc.list`, `@doc.toc`, `@doc.peek`); the usage guide and renderer reference now live in `src/docs/`.
+- Errors print one `$sigil.error` header with UPPER_SNAKE codes (`INVALID_REF`, `ICON_NOT_FOUND`, …); usage errors go to stdout with exit 64, domain failures to stderr with exit 1. The `bin` now points at `dist/sigil`.
+
 ## 0.13.0
 
 ### Changed

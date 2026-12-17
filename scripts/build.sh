@@ -4,19 +4,17 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-OUTFILE="dist/sigil"
 BUMP_KIND=""
 
 usage() {
   cat <<'USAGE'
-Usage: scripts/build.sh [--bump patch|minor|major] [--outfile PATH]
+Usage: scripts/build.sh [--bump patch|minor|major]
 
 Build the sigil Bun JS bundle.
 
 Options:
   --bump KIND    Increment package.json version before building.
                  KIND must be patch, minor, or major.
-  --outfile PATH Write the executable bundle to PATH. Default: dist/sigil.
   -h, --help     Show this help.
 USAGE
 }
@@ -29,14 +27,6 @@ while [[ $# -gt 0 ]]; do
         exit 1
       fi
       BUMP_KIND="$2"
-      shift 2
-      ;;
-    --outfile)
-      if [[ $# -lt 2 ]]; then
-        echo "Missing value for --outfile" >&2
-        exit 1
-      fi
-      OUTFILE="$2"
       shift 2
       ;;
     -h | --help)
@@ -101,18 +91,8 @@ fi
 
 VERSION="$(bun -e 'import packageJson from "./package.json" with { type: "json" }; console.log(packageJson.version);')"
 
-OUTDIR="$(dirname "$OUTFILE")"
-ENTRY_NAME="$(basename "$OUTFILE")"
+rm -f dist/sigil dist/sigil.map
+bunx vp build
+chmod +x dist/sigil
 
-mkdir -p "$OUTDIR"
-rm -f "$OUTFILE" "$OUTFILE.map"
-bun build ./src/index.ts \
-  --target=bun \
-  --format=esm \
-  --minify \
-  --sourcemap=linked \
-  --outdir="$OUTDIR" \
-  --entry-naming="$ENTRY_NAME"
-chmod +x "$OUTFILE"
-
-echo "Built sigil v$VERSION at $OUTFILE"
+echo "Built sigil v$VERSION at dist/sigil"

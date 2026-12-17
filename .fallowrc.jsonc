@@ -1,5 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+	"entry": ["src/main.ts"],
 	"ignorePatterns": ["fixtures/**"],
 	// Imported only by the generated Solid components that typecheck.test.ts
 	// compiles; sigil itself never imports them.

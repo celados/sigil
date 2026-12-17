@@ -1,6 +1,10 @@
+---
+description: Renderer semantics for sigil etch — react, solid, octane and tsrx components, modules, pencil, Flutter dart, SwiftUI swift and the root presentation contract.
+---
+
 # sigil outputs
 
-Selector: `sigil @schema etch`.
+Input schema: `sigil etch --help`.
 
 ## Renderers
 

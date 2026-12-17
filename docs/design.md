@@ -349,8 +349,8 @@ untitled-ui/simple-icons)。不支持 atlas。
 
 ## CLI(argc)
 
-用 [argc](https://github.com/ethan-huo/argc) v13 schema-first 定义,白送
-`@schema`(agent 自描述)、`@skill` 内嵌使用指南和 shell
+用 [argc](https://github.com/ethan-huo/argc) v15 `defineArgc` 声明、按命令懒加载,
+白送 `--help` / `@doc.*`(编译期内嵌 `src/docs`)和 shell
 completions。
 
 ```
@@ -377,7 +377,7 @@ sigil etch "{ output, format? | jsx?, atlas?, manifest? }"
 - lockfile / 版本钉死(上游近似 append-only,etch 失败兜底足够)
 - 运行时图标组件(那是 `@iconify/react` 的事;sigil 产出的是源码)
 - SVG 优化(Iconify 数据已优化过;SVGO 属于过度机械)
-- MCP server(CLI + `@schema` 对 agent 已足够;需要时再包一层)
+- MCP server(CLI + `@doc` 对 agent 已足够;需要时再包一层)
 
 ## 已知尾巴
 

@@ -10,7 +10,7 @@ user does not watch for this, so do it without being asked:
 1. After the release workflow for your change succeeds, check whether the tool is
    installed: `command -v sigil`. If it is not, stop here.
 2. Run `hq tool.update "{ tools: ['sigil'] }"`. It prints `before -> after`.
-3. Check your change with the installed binary, for example `sigil @schema` or the
+3. Check your change with the installed binary, for example `sigil --help` or the
    command you changed.
 4. Put the `before -> after` line in your final report.
 
