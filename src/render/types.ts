@@ -19,7 +19,7 @@ export type NamedIcon = ResolvedIcon & {
 /** Path 相对于输出目录;模块型 renderer 返回单文件,CLI 可用 -o 覆盖其位置 */
 export type RenderedFile = { path: string; content: string }
 
-export type RenderOptions = {
+type RenderOptions = {
 	readonly atlas?: boolean
 	readonly atlasFileName?: string
 	readonly atlasImportPath?: string

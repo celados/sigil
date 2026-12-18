@@ -22,7 +22,7 @@ import {
  */
 
 export type Color = { argb: number } | { alpha: number }
-export type Stop = { offset: number; color: Color }
+type Stop = { offset: number; color: Color }
 export type Spread = 'pad' | 'reflect' | 'repeat'
 export type Paint =
 	| { kind: 'color'; color: Color }
@@ -49,7 +49,7 @@ export type Paint =
 			spread: Spread
 	  }
 
-export type Shape = {
+type Shape = {
 	type: 'shape'
 	cmds: Command[]
 	evenodd: boolean
@@ -65,8 +65,8 @@ export type Shape = {
 	/** paint-order puts the stroke under the fill. */
 	strokeFirst?: true
 }
-export type ClipPart = { cmds: Command[]; evenodd: boolean; transform?: Affine }
-export type Group = {
+type ClipPart = { cmds: Command[]; evenodd: boolean; transform?: Affine }
+type Group = {
 	type: 'group'
 	children: IrNode[]
 	transform?: Affine

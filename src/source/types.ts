@@ -2,7 +2,7 @@ import type { IconRef } from '../ref.ts'
 
 export type CssMode = 'mask' | 'image'
 
-export type SearchResult = {
+type SearchResult = {
 	hits: IconRef[]
 	total: number
 	/** Set → 展示信息,search 输出按 set 分组时使用 */

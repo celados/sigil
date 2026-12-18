@@ -360,7 +360,7 @@ function arcPoints(
 	return points
 }
 
-export type CubicSegment = {
+type CubicSegment = {
 	x1: number
 	y1: number
 	x2: number

@@ -54,7 +54,7 @@ describe('solidRenderer', () => {
 		const content = atlasFile!.content
 
 		expect(content).toContain(
-			"import { For, createMemo, createSignal, onCleanup, onSettled } from 'solid-js'",
+			"import { For, createEffect, createMemo, createSignal, onSettled } from 'solid-js'",
 		)
 		expect(content).toContain("import type { JSX } from '@solidjs/web'")
 		expect(content).toContain('onSettled(() => {')

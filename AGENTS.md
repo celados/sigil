@@ -15,3 +15,7 @@ user does not watch for this, so do it without being asked:
 4. Put the `before -> after` line in your final report.
 
 If the release failed, report that. Don't install a local build in its place.
+
+## Solid 2 generation
+
+Read `~/workspace/docs/guide/solid2/README.md` and the applicable reference before editing or reviewing generated Solid code. Run `bun run test:harness-browser` after changing an atlas renderer.

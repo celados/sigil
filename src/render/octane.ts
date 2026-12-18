@@ -62,7 +62,7 @@ export type IconAtlasProps = {
 
 export function IconAtlas(props: IconAtlasProps) @{
 \tconst [query, setQuery] = useState('')
-\tconst [copiedRef, setCopiedRef] = useState<string | null>(null)
+\tconst [feedback, setFeedback] = useState<{ ref: string } | null>(null)
 \tconst searchInputRef = useRef<HTMLInputElement | null>(null)
 \tconst normalizedQuery = query.trim().toLowerCase()
 \tconst items = useMemo(
@@ -99,12 +99,17 @@ export function IconAtlas(props: IconAtlasProps) @{
 \t\treturn () => window.removeEventListener('keydown', onKeyDown)
 \t}, [])
 
+\tuseEffect(() => {
+\t\tif (!feedback) return
+\t\tconst timer = window.setTimeout(() => setFeedback(null), 1200)
+\t\treturn () => window.clearTimeout(timer)
+\t}, [feedback])
+
 \tconst selectItem = async (item: IconAtlasItem) => {
 \t\tprops.onSelect?.(item)
 \t\tif (typeof navigator !== 'undefined' && navigator.clipboard) {
 \t\t\tawait navigator.clipboard.writeText(item.ref)
-\t\t\tsetCopiedRef(item.ref)
-\t\t\twindow.setTimeout(() => setCopiedRef(null), 1200)
+\t\t\tsetFeedback({ ref: item.ref })
 \t\t}
 \t}
 
@@ -150,10 +155,10 @@ ${atlasCss}
 \t\t\t\t\t\ttitle={item.ref}
 \t\t\t\t\t\taria-label={\`Copy \${item.ref}\`}
 \t\t\t\t\t\tclassName="sigil-atlas__tile"
-\t\t\t\t\t\tdata-copied={copiedRef === item.ref}
+\t\t\t\t\t\tdata-copied={feedback?.ref === item.ref}
 \t\t\t\t\t\tonClick={() => void selectItem(item)}
 \t\t\t\t\t>
-\t\t\t\t\t\t@if (copiedRef === item.ref) {
+\t\t\t\t\t\t@if (feedback?.ref === item.ref) {
 \t\t\t\t\t\t\t<span className="sigil-atlas__copied">Copied</span>
 \t\t\t\t\t\t}
 \t\t\t\t\t\t<{item.Icon} className="sigil-atlas__icon" size={28} aria-hidden="true" />

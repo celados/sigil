@@ -5,9 +5,9 @@ import type { CssMode } from './source/types.ts'
 
 import { parseRef, pascalCase } from './ref.ts'
 
-export type IconEntry = string | { name: string; as: string }
+type IconEntry = string | { name: string; as: string }
 
-export type SetConfig = {
+type SetConfig = {
 	/** Set 级 variant(duotone / 20-solid / filled…);不填 = adapter 默认 */
 	variant?: string
 	/**

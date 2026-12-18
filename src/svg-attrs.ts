@@ -34,7 +34,7 @@ export const SHAPES = new Set([
 	'rect',
 ])
 
-export type Attr = [name: string, value: string]
+type Attr = [name: string, value: string]
 export type Element = { tag: string; attrs: Attr[]; children: Node[] }
 export type Node = Element | string
 

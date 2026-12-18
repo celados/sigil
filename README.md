@@ -233,6 +233,8 @@ skill add celados/sigil
 bun install
 bun test                  # SIGIL_E2E=1 bun test runs real vendor clones
 bun run check             # typecheck + test + format
+bunx playwright install --no-shell chromium
+bun run test:harness-browser  # real generated React and Solid atlases, no external network
 ```
 
 Built on [argc](https://github.com/ethan-huo/argc) (schema-first CLI) and

@@ -69,10 +69,18 @@ describe('tsrxRenderer', () => {
 
 		expect(iconsFile!.content).not.toContain('IconAtlas')
 		expect(atlasFile!.path).toBe('icons.atlas.tsrx')
-		expect(atlasFile!.content).toContain("import { track } from 'ripple'")
+		expect(atlasFile!.content).toContain(
+			"import { effect, track } from 'ripple'",
+		)
 		expect(atlasFile!.content).toContain("import { IconHouse } from './icons'")
 		expect(atlasFile!.content).toContain('export function IconAtlas')
 		expect(atlasFile!.content).toContain('<style>')
+		expect(atlasFile!.content).toContain(
+			'return () => window.clearTimeout(timer)',
+		)
+		expect(atlasFile!.content).toContain(
+			"return () => window.removeEventListener('keydown',",
+		)
 		expect(atlasFile!.content).toContain('.sigil-atlas')
 		expect(atlasFile!.content).toContain(
 			'@for (const item of items(); key item.ref)',

@@ -56,6 +56,12 @@ describe('octaneRenderer', () => {
 			"import { IconHouse } from './icons.tsrx'",
 		)
 		expect(atlasFile!.content).toContain('<style>')
+		expect(atlasFile!.content).toContain(
+			'return () => window.clearTimeout(timer)',
+		)
+		expect(atlasFile!.content).toContain(
+			"return () => window.removeEventListener('keydown',",
+		)
 		expect(atlasFile!.content).not.toContain('{iconAtlasCss')
 		expect(atlasFile!.content).toContain(
 			'@for (const item of items; key item.ref)',
