@@ -77,7 +77,7 @@ function errorOf(text: string) {
 }
 
 describe('command surface', () => {
-	test('router schema, positionals, and examples pass verify()', async () => {
+	test('router schema and examples pass verify()', async () => {
 		const result = await verify(router, { name: 'sigil' })
 
 		expect(result.commands).toBe(8)
@@ -255,10 +255,10 @@ describe('built bundle', () => {
 		expect(errorOf(r2.stderr)?.code).toBe('INVALID_MANIFEST')
 	})
 
-	test('search accepts positional query argument', () => {
+	test('search takes a named query and finds icons by alias', () => {
 		const peek = run(['@doc.peek', 'commands.md::search'])
 		expect(peek.exitCode).toBe(0)
-		expect(peek.stdout).toContain('sigil search <query>')
+		expect(peek.stdout).not.toContain('<query>')
 
 		const dir = mkdtempSync(join(tmpdir(), 'sigil-search-pos-'))
 		tempDirs.push(dir)
@@ -277,7 +277,7 @@ describe('built bundle', () => {
 			JSON.stringify({ lucide: { icons: [] } }),
 		)
 		const res = Bun.spawnSync({
-			cmd: [process.execPath, BIN, 'search', 'triangle-alert'],
+			cmd: [process.execPath, BIN, 'search', '--query', 'triangle-alert'],
 			cwd: dir,
 			stdout: 'pipe',
 			stderr: 'pipe',

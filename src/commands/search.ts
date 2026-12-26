@@ -10,7 +10,6 @@ export default manifestCmd.command(
 	{
 		description:
 			"Search icons: declared libraries by default, one library by set ID, or '*' for global Iconify discovery",
-		positional: ['query'],
 		input: v.object({
 			query: v.string(),
 			set: v.optional(v.union([v.literal('*'), v.string()])),
