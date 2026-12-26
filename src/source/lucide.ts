@@ -35,11 +35,46 @@ export function normalizeSvg(
 	return { body: replaceIDs(built.body), viewBox: built.attributes.viewBox }
 }
 
-/** Lucide 元数据文件:icons/<name>.json,tags/categories 用于本地搜索 */
-type LucideMeta = { tags?: string[]; categories?: string[] }
+/** Lucide 元数据文件:icons/<name>.json,tags/categories/aliases 用于本地搜索与旧名回退 */
+type LucideAlias = string | { name?: string }
+type LucideMeta = {
+	tags?: string[]
+	categories?: string[]
+	aliases?: LucideAlias[]
+}
+
+function aliasNames(meta: LucideMeta): string[] {
+	const out: string[] = []
+	for (const entry of meta.aliases ?? []) {
+		const name = typeof entry === 'string' ? entry : entry.name
+		if (typeof name === 'string' && name.length > 0) out.push(name)
+	}
+	return out
+}
 
 export function createLucideSource(dir: string): IconSource {
 	const iconsDir = join(dir, 'icons')
+
+	async function loadAliasMap(): Promise<Map<string, string>> {
+		const map = new Map<string, string>()
+		const files = (await readdir(iconsDir)).filter((f) => f.endsWith('.json'))
+		await Promise.all(
+			files.map(async (f) => {
+				const canonical = f.slice(0, -5)
+				try {
+					const meta = JSON.parse(
+						await readFile(join(iconsDir, f), 'utf-8'),
+					) as LucideMeta
+					for (const alias of aliasNames(meta)) {
+						if (!map.has(alias)) map.set(alias, canonical)
+					}
+				} catch {
+					// Ignore malformed metadata files.
+				}
+			}),
+		)
+		return map
+	}
 
 	return {
 		id: 'lucide',
@@ -57,17 +92,21 @@ export function createLucideSource(dir: string): IconSource {
 				.map((f) => f.slice(0, -4))
 			const q = query.toLowerCase()
 			const byName = names.filter((n) => n.includes(q))
-			// 名字没命中的再查 tags(本地元数据,API 搜不到的 deprecated 图标这里也能搜到)
+			// 名字没命中的再查 aliases/tags/categories(命中旧名时返回规范名)
 			const rest = names.filter((n) => !n.includes(q))
-			const byTag = (
+			const byMeta = (
 				await Promise.all(
 					rest.map(async (n) => {
 						try {
 							const meta = JSON.parse(
 								await readFile(join(iconsDir, `${n}.json`), 'utf-8'),
 							) as LucideMeta
-							const tags = [...(meta.tags ?? []), ...(meta.categories ?? [])]
-							return tags.some((t) => t.toLowerCase().includes(q)) ? n : null
+							const terms = [
+								...aliasNames(meta),
+								...(meta.tags ?? []),
+								...(meta.categories ?? []),
+							]
+							return terms.some((t) => t.toLowerCase().includes(q)) ? n : null
 						} catch {
 							return null
 						}
@@ -75,7 +114,7 @@ export function createLucideSource(dir: string): IconSource {
 				)
 			).filter((n): n is string => n !== null)
 
-			const all = [...byName, ...byTag]
+			const all = [...byName, ...byMeta]
 			const limit = opts?.limit ?? 64
 			return {
 				hits: all.slice(0, limit).map((name) => ({ set: 'lucide', name })),
@@ -85,25 +124,53 @@ export function createLucideSource(dir: string): IconSource {
 		},
 
 		async resolve(refs) {
-			const icons: ResolvedIcon[] = []
-			const missing: typeof refs = []
-			await Promise.all(
+			const direct = await Promise.all(
 				refs.map(async (ref) => {
-					let svg: string
 					try {
-						svg = await readFile(join(iconsDir, `${ref.name}.svg`), 'utf-8')
+						const svg = await readFile(
+							join(iconsDir, `${ref.name}.svg`),
+							'utf-8',
+						)
+						const normalized = normalizeSvg(svg)
+						if (normalized) {
+							return { ref, ...normalized, license: LICENSE } as ResolvedIcon
+						}
 					} catch {
-						missing.push(ref)
-						return
+						// Fall through to alias lookup.
 					}
-					const normalized = normalizeSvg(svg)
-					if (!normalized) {
-						missing.push(ref)
-						return
-					}
-					icons.push({ ref, ...normalized, license: LICENSE })
+					return null
 				}),
 			)
+			const needAlias = direct.some((item) => item === null)
+			const aliases = needAlias ? await loadAliasMap() : null
+			const resolved = await Promise.all(
+				refs.map(async (ref, i) => {
+					const hit = direct[i]
+					if (hit) return hit
+					const canonical = aliases?.get(ref.name)
+					if (!canonical) return null
+					try {
+						const svg = await readFile(
+							join(iconsDir, `${canonical}.svg`),
+							'utf-8',
+						)
+						const normalized = normalizeSvg(svg)
+						if (normalized) {
+							return { ref, ...normalized, license: LICENSE } as ResolvedIcon
+						}
+					} catch {
+						// Missing canonical SVG.
+					}
+					return null
+				}),
+			)
+			const icons: ResolvedIcon[] = []
+			const missing: typeof refs = []
+			for (let i = 0; i < refs.length; i++) {
+				const icon = resolved[i]
+				if (icon) icons.push(icon)
+				else missing.push(refs[i]!)
+			}
 			return { icons, missing }
 		},
 	}

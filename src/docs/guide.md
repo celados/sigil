@@ -35,7 +35,7 @@ Pick the output by how the icons are consumed; renderer semantics, `modules` and
 
 - SVG files: `<img>`, animation, direct SVG DOM. CSS: standalone HTML, including `file://`; keep decorative spans `aria-hidden` and name icon-only controls on the button or link.
 - Framework renderers for built apps. `octane` and Ripple `tsrx` both emit `.tsrx` but are not interchangeable.
-- Flutter: `format: 'dart'` with a `.dart` output (or a directory with `modules: true`), against the web app's own `icons.json` so both share icons and names. Use `SigilIcon(iconHome, size: 16)`; never add `flutter_svg` or an icon font next to it.
+- Flutter / SwiftUI: `format: 'dart'` (`.dart` output or directory with `modules: true`, `SigilIcon(iconHome, size: 16)`) or `format: 'swift'` (`.swift` output or directory with `modules: true`, `SigilIcon(.home, size: 16)`), against the web app's own `icons.json` so all targets share icons and names. Never add `flutter_svg` or an icon font next to it.
 - Afterwards run `sigil list '{}'` and check the generated file is imported or linked where it is used.
 
 ## Failure codes
@@ -43,7 +43,9 @@ Pick the output by how the icons are consumed; renderer semantics, `modules` and
 - `MISSING_UPSTREAM` / `ICON_NOT_FOUND`: search the set for the exact base name, fix the ref, retry.
 - `COMPONENT_COLLISION`: two refs produce the same name; give one an `as`.
 - `INVALID_REF`: one canonical `set/name` string per array element.
-- `ATLAS_REQUIRES_COMPONENT_RENDERER`: `atlas` needs `jsx` of `react`, `solid`, `octane` or `tsrx`, or `format: 'dart'`.
-- `MODULES_UNSUPPORTED` / `MODULES_ATLAS` / `MODULES_OUTPUT_IS_DIRECTORY`: `modules` needs `jsx` `react` or `solid` or `format: 'dart'`, no `atlas`, a directory output.
+- `INVALID_ALIAS`: `as` must be a valid identifier suffix (letters, digits, `_`, `$`).
+- `INVALID_MANIFEST`: `icons.json` is malformed or uses removed fields (such as `prefix`).
+- `ATLAS_REQUIRES_COMPONENT_RENDERER`: `atlas` needs `jsx` of `react`, `solid`, `octane` or `tsrx`, or `format: 'dart'` or `'swift'`.
+- `MODULES_UNSUPPORTED` / `MODULES_ATLAS` / `MODULES_OUTPUT_IS_DIRECTORY`: `modules` needs `jsx` `react` or `solid` or `format: 'dart'` or `'swift'`, no `atlas`, a directory output.
 - `CONFLICTING_RENDERERS`: a `format` or a `jsx` renderer, not both.
-- `RENDER_FAILED`: the target cannot draw an icon (pencil or dart: the message names the icon and the SVG feature); pick another icon or set.
+- `RENDER_FAILED`: the target cannot draw an icon (pencil, dart or swift: the message names the icon and the SVG feature); pick another icon or set.

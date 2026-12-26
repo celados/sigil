@@ -7,7 +7,7 @@ import * as v from 'valibot'
 import type { FlatEntry, Manifest } from '../manifest.ts'
 import type { IconRef } from '../ref.ts'
 
-import { effectiveName } from '../manifest.ts'
+import { effectiveName, ManifestError } from '../manifest.ts'
 import { bundledSourceSets, sourceFor } from '../source/registry.ts'
 
 type DomainCode =
@@ -19,6 +19,8 @@ type DomainCode =
 	| 'COMPONENT_COLLISION'
 	| 'CONFLICTING_RENDERERS'
 	| 'ICON_NOT_FOUND'
+	| 'INVALID_ALIAS'
+	| 'INVALID_MANIFEST'
 	| 'INVALID_REF'
 	| 'INVALID_SET'
 	| 'MANIFEST_EMPTY'
@@ -89,6 +91,10 @@ export function sourceRows(vendorRoot: string) {
 
 export const base = defineBase({
 	jsonSchema: toStandardJsonSchema,
+	mapError: (err) =>
+		err instanceof ManifestError
+			? domainError('INVALID_MANIFEST', err.message)
+			: undefined,
 }).provide(() => ({
 	// The vendor cache is user-level by design: projects share one copy and
 	// never receive a transient node_modules-like directory.

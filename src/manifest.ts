@@ -28,23 +28,53 @@ export function defaultManifest(): Manifest {
 	return {}
 }
 
+export class ManifestError extends Error {
+	constructor(message: string) {
+		super(message)
+		this.name = 'ManifestError'
+	}
+}
+
 export function loadManifest(path: string): Manifest | null {
 	if (!existsSync(path)) return null
-	const raw = JSON.parse(readFileSync(path, 'utf-8')) as Manifest
+	let raw: Manifest
+	try {
+		const parsed = JSON.parse(readFileSync(path, 'utf-8')) as unknown
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+			throw new ManifestError(
+				`invalid manifest "${path}" — expected a JSON object`,
+			)
+		}
+		raw = parsed as Manifest
+	} catch (e) {
+		if (e instanceof ManifestError) throw e
+		throw new ManifestError(
+			`failed to parse manifest "${path}": ${(e as Error).message}`,
+		)
+	}
 	// 早失败:manifest 可手编辑,坏 set/name 在 load 时就报出来
 	for (const [set, config] of Object.entries(raw)) {
+		if (!config || typeof config !== 'object' || Array.isArray(config)) {
+			throw new ManifestError(
+				`invalid entry for set "${set}" — expected an object with an "icons" array`,
+			)
+		}
 		if ('prefix' in config) {
-			throw new Error(
+			throw new ManifestError(
 				`set "${set}" declares "prefix", which no longer exists — every component is named ${ICON_PREFIX}<Name>; delete the field and pin any renamed icon with "as"`,
 			)
 		}
 		if (config.cssMode && !['mask', 'image'].includes(config.cssMode)) {
-			throw new Error(
+			throw new ManifestError(
 				`invalid cssMode "${config.cssMode}" for set "${set}" — expected "mask" or "image"`,
 			)
 		}
 		for (const entry of config.icons ?? []) {
-			parseRef(`${set}/${typeof entry === 'string' ? entry : entry.name}`)
+			try {
+				parseRef(`${set}/${typeof entry === 'string' ? entry : entry.name}`)
+			} catch (e) {
+				throw new ManifestError((e as Error).message)
+			}
 		}
 	}
 	return raw

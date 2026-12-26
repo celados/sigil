@@ -7,7 +7,13 @@ import {
 	setDefaultTimeout,
 	test,
 } from 'bun:test'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -211,5 +217,79 @@ describe('built bundle', () => {
 		expect(stdout).toBe('')
 		expect(errorOf(stderr)?.code).toBe('INVALID_REF')
 		expect(existsSync(join(cwd, 'icons.json'))).toBe(false)
+	})
+
+	test('add rejects invalid as identifier with INVALID_ALIAS instead of COMPONENT_COLLISION', async () => {
+		const client = createClient(router)
+		const dir = mkdtempSync(join(tmpdir(), 'sigil-alias-'))
+		tempDirs.push(dir)
+		const manifestPath = join(dir, 'icons.json')
+		const error = await client
+			.add({ refs: ['lucide/house'], as: 'foo-bar', manifest: manifestPath })
+			.catch(
+				(e: unknown) =>
+					e as { body: { code: string; message: string; retryable: boolean } },
+			)
+
+		expect(error).toMatchObject({
+			body: { code: 'INVALID_ALIAS', retryable: false },
+		})
+	})
+
+	test('malformed or legacy manifest fails with INVALID_MANIFEST instead of RUNTIME_ERROR', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'sigil-bad-manifest-'))
+		tempDirs.push(dir)
+		const badJson = join(dir, 'bad.json')
+		writeFileSync(badJson, 'not-json')
+		const r1 = run(['list', `{ manifest: '${badJson}' }`])
+		expect(r1.exitCode).toBe(1)
+		expect(errorOf(r1.stderr)?.code).toBe('INVALID_MANIFEST')
+
+		const legacy = join(dir, 'legacy.json')
+		writeFileSync(
+			legacy,
+			JSON.stringify({ lucide: { prefix: 'Lu', icons: ['house'] } }),
+		)
+		const r2 = run(['list', `{ manifest: '${legacy}' }`])
+		expect(r2.exitCode).toBe(1)
+		expect(errorOf(r2.stderr)?.code).toBe('INVALID_MANIFEST')
+	})
+
+	test('search accepts positional query argument', () => {
+		const peek = run(['@doc.peek', 'commands.md::search'])
+		expect(peek.exitCode).toBe(0)
+		expect(peek.stdout).toContain('sigil search <query>')
+
+		const dir = mkdtempSync(join(tmpdir(), 'sigil-search-pos-'))
+		tempDirs.push(dir)
+		const iconsDir = join(dir, 'cache', 'sigil', 'icons', 'lucide', 'icons')
+		mkdirSync(iconsDir, { recursive: true })
+		writeFileSync(
+			join(iconsDir, 'triangle-exclamation-point.svg'),
+			'<svg viewBox="0 0 24 24"><path d="M12 2L2 22h20z"/></svg>',
+		)
+		writeFileSync(
+			join(iconsDir, 'triangle-exclamation-point.json'),
+			JSON.stringify({ aliases: [{ name: 'triangle-alert' }] }),
+		)
+		writeFileSync(
+			join(dir, 'icons.json'),
+			JSON.stringify({ lucide: { icons: [] } }),
+		)
+		const res = Bun.spawnSync({
+			cmd: [process.execPath, BIN, 'search', 'triangle-alert'],
+			cwd: dir,
+			stdout: 'pipe',
+			stderr: 'pipe',
+			env: { ...process.env, XDG_CACHE_HOME: join(dir, 'cache') },
+		})
+		expect(res.exitCode, res.stderr.toString()).toBe(0)
+		expect(res.stdout.toString()).toContain('lucide/triangle-exclamation-point')
+	})
+
+	test('guide.md documents swift alongside dart', () => {
+		const peek = run(['@doc.peek', 'guide.md'])
+		expect(peek.exitCode).toBe(0)
+		expect(peek.stdout).toContain("format: 'swift'")
 	})
 })

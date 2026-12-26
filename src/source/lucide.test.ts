@@ -1,4 +1,7 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { createLucideSource, normalizeSvg } from './lucide.ts'
 
@@ -30,6 +33,64 @@ describe('normalizeSvg', () => {
 
 	test('rejects non-svg input', () => {
 		expect(normalizeSvg('not svg')).toBeNull()
+	})
+})
+
+describe('lucide aliases', () => {
+	const dirs: string[] = []
+	afterEach(() => {
+		for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true })
+	})
+
+	test('resolves renamed aliases and returns canonical names from search', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'sigil-lucide-alias-'))
+		dirs.push(dir)
+		const iconsDir = join(dir, 'icons')
+		mkdirSync(iconsDir, { recursive: true })
+		writeFileSync(join(iconsDir, 'triangle-exclamation-point.svg'), FIXTURE)
+		writeFileSync(
+			join(iconsDir, 'triangle-exclamation-point.json'),
+			JSON.stringify({
+				tags: ['warning'],
+				categories: ['notifications'],
+				aliases: [
+					{ name: 'alert-triangle', deprecated: true },
+					{ name: 'triangle-alert' },
+				],
+			}),
+		)
+		writeFileSync(join(iconsDir, 'trash.svg'), FIXTURE)
+		writeFileSync(
+			join(iconsDir, 'trash.json'),
+			JSON.stringify({
+				tags: ['delete'],
+				aliases: ['trash-2'],
+			}),
+		)
+
+		const source = createLucideSource(dir)
+
+		// Old alias names keep resolving cleanly (preserving requested ref for manifest matching)
+		const resolved = await source.resolve([
+			{ set: 'lucide', name: 'triangle-alert' },
+			{ set: 'lucide', name: 'trash-2' },
+			{ set: 'lucide', name: 'nonexistent-icon' },
+		])
+		expect(resolved.missing).toEqual([
+			{ set: 'lucide', name: 'nonexistent-icon' },
+		])
+		expect(resolved.icons.map((i) => i.ref)).toEqual([
+			{ set: 'lucide', name: 'triangle-alert' },
+			{ set: 'lucide', name: 'trash-2' },
+		])
+
+		// Searching by old alias returns the canonical icon name
+		const byAlias = await source.search('triangle-alert')
+		expect(byAlias.hits).toEqual([
+			{ set: 'lucide', name: 'triangle-exclamation-point' },
+		])
+		const byTrashAlias = await source.search('trash-2')
+		expect(byTrashAlias.hits).toEqual([{ set: 'lucide', name: 'trash' }])
 	})
 })
 

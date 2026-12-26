@@ -34,6 +34,14 @@ export default manifestCmd.command(
 		if (input.as && refs.length !== 1) {
 			fail('ALIAS_REQUIRES_SINGLE_REF', 'as requires exactly one ref')
 		}
+		if (input.as !== undefined) {
+			if (!/^[A-Za-z0-9_$]+$/.test(input.as)) {
+				fail(
+					'INVALID_ALIAS',
+					`invalid alias "${input.as}" — expected a valid identifier suffix (letters, digits, "_" or "$")`,
+				)
+			}
+		}
 
 		const manifest = loadManifest(ctx.manifestPath) ?? defaultManifest()
 		const fresh = refs.filter(
